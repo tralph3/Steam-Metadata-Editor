@@ -64,8 +64,16 @@ class Config:
         self.DLT_BTTN_ACTIVE_BG = "#c46565"
 
         self.FONT = "Verdana"
+        self.FONT_SIZE_SMALL = 9
+        self.FONT_SIZE_MEDIUM = 10
 
         self.CURRENT_OS = platform.system()
+
+        # Tk font sizes are in points, which look much smaller on macOS
+        if self.CURRENT_OS == "Darwin":
+            self.BTTN_FONT_SIZE = 12
+            self.FONT_SIZE_SMALL = 12
+            self.FONT_SIZE_MEDIUM = 13
 
         self.HOME_DIR = None
         self.CONFIG_PATH = "config"
@@ -76,6 +84,18 @@ class Config:
             self.CONFIG_PATH = (
                 f"{self.HOME_DIR}/.local/share/Steam-Metadata-Editor/config"
             )
+
+        if self.CURRENT_OS == "Darwin":
+            mac_config_path = (
+                f"{self.HOME_DIR}/Library/Application Support/"
+                "Steam-Metadata-Editor/config"
+            )
+            # Keep using the old location if it already holds the user's
+            # config, so existing modifications aren't lost
+            if os.path.isdir(mac_config_path) or not os.path.isdir(
+                self.CONFIG_PATH
+            ):
+                self.CONFIG_PATH = mac_config_path
 
         self.DEFAULT_STEAM_PATHS = {
             "Windows": "C:\\Program Files (x86)\\Steam",

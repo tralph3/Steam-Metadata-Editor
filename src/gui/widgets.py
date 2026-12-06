@@ -71,32 +71,99 @@ class Entry(tk.Entry):
         )
 
 
-class Button(tk.Button):
-    def __init__(self, *args, **kwargs):
+class _LabelButton(tk.Label):
+    """A Label that behaves like a Button.
+
+    macOS's native (Aqua) tk.Button ignores background colors, which makes
+    the light button text unreadable on a white button. Labels honor colors,
+    so on macOS buttons are emulated with them.
+    """
+
+    def __init__(self, *args, command=None, bg, activebackground, **kwargs):
         super().__init__(
             *args,
-            activebackground=config.BTTN_ACTIVE_BG,
-            activeforeground=config.BTTN_ACTIVE_FG,
-            relief=config.BTTN_RELIEF,
-            font=(config.BTTN_FONT, config.BTTN_FONT_SIZE),
-            bg=config.BTTN_BG,
+            bg=bg,
             fg=config.BTTN_FG,
+            font=(config.BTTN_FONT, config.BTTN_FONT_SIZE),
+            padx=8,
+            pady=4,
+            cursor="pointinghand",
             **kwargs
         )
+        self._command = command
+        self._bg = bg
+        self._activebackground = activebackground
+        self._pressed = False
+
+        self.bind("<Enter>", self._on_enter)
+        self.bind("<Leave>", self._on_leave)
+        self.bind("<ButtonPress-1>", self._on_press)
+        self.bind("<ButtonRelease-1>", self._on_release)
+
+    def _on_enter(self, _event):
+        self.config(bg=self._activebackground, fg=config.BTTN_ACTIVE_FG)
+
+    def _on_leave(self, _event):
+        self.config(bg=self._bg, fg=config.BTTN_FG)
+
+    def _on_press(self, _event):
+        self._pressed = True
+
+    def _on_release(self, event):
+        # Like a real button, only fire if released over the widget
+        inside = 0 <= event.x < self.winfo_width() and 0 <= event.y < self.winfo_height()
+        if self._pressed and inside and self._command is not None:
+            self._command()
+        self._pressed = False
 
 
-class DeleteButton(tk.Button):
-    def __init__(self, *args, **kwargs):
-        super().__init__(
-            *args,
-            activebackground=config.DLT_BTTN_ACTIVE_BG,
-            activeforeground=config.BTTN_ACTIVE_FG,
-            relief=config.BTTN_RELIEF,
-            font=(config.BTTN_FONT, config.BTTN_FONT_SIZE),
-            bg=config.DLT_BTTN_BG,
-            fg=config.BTTN_FG,
-            **kwargs
-        )
+if config.CURRENT_OS == "Darwin":
+
+    class Button(_LabelButton):
+        def __init__(self, *args, **kwargs):
+            super().__init__(
+                *args,
+                bg=config.BTTN_BG,
+                activebackground=config.BTTN_ACTIVE_BG,
+                **kwargs
+            )
+
+    class DeleteButton(_LabelButton):
+        def __init__(self, *args, **kwargs):
+            super().__init__(
+                *args,
+                bg=config.DLT_BTTN_BG,
+                activebackground=config.DLT_BTTN_ACTIVE_BG,
+                **kwargs
+            )
+
+else:
+
+    class Button(tk.Button):
+        def __init__(self, *args, **kwargs):
+            super().__init__(
+                *args,
+                activebackground=config.BTTN_ACTIVE_BG,
+                activeforeground=config.BTTN_ACTIVE_FG,
+                relief=config.BTTN_RELIEF,
+                font=(config.BTTN_FONT, config.BTTN_FONT_SIZE),
+                bg=config.BTTN_BG,
+                fg=config.BTTN_FG,
+                **kwargs
+            )
+
+    class DeleteButton(tk.Button):
+        def __init__(self, *args, **kwargs):
+            super().__init__(
+                *args,
+                activebackground=config.DLT_BTTN_ACTIVE_BG,
+                activeforeground=config.BTTN_ACTIVE_FG,
+                relief=config.BTTN_RELIEF,
+                font=(config.BTTN_FONT, config.BTTN_FONT_SIZE),
+                bg=config.DLT_BTTN_BG,
+                fg=config.BTTN_FG,
+                **kwargs
+            )
 
 
 class ScrollableFrame(Frame):

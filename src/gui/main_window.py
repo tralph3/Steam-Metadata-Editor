@@ -103,18 +103,21 @@ class MainWindow:
 
         # Treeview style
         self.treeviewStyle = Style()
+        if config.CURRENT_OS == "Darwin":
+            # The native "aqua" theme ignores custom Treeview colors
+            self.treeviewStyle.theme_use("clam")
         self.treeviewStyle.configure(
             "Treeview",
-            font=(config.FONT, 9),
+            font=(config.FONT, config.FONT_SIZE_SMALL),
             background=config.ENTRY_BG,
             foreground=config.ENTRY_FG,
             fieldbackground=config.ENTRY_BG,
-            rowheight=20,
+            rowheight=24 if config.CURRENT_OS == "Darwin" else 20,
             relief=config.ENTRY_RELIEF,
         )
         self.treeviewStyle.configure(
             "Treeview.Heading",
-            font=(config.FONT, 10),
+            font=(config.FONT, config.FONT_SIZE_MEDIUM),
             background=config.BG,
             foreground=config.FG,
             relief=config.ENTRY_RELIEF,
@@ -403,7 +406,8 @@ class MainWindow:
     # and reassigns the callback
     def set_var_no_callback(self, var, value, callback):
         try:
-            callbackId = var.trace_vinfo()[0][1]
+            # trace_vinfo() is gone in Tk 9, trace_info() works on 8.6 too
+            callbackId = var.trace_info()[0][1]
             var.trace_remove("write", callbackId)
         except IndexError:
             pass
@@ -524,10 +528,24 @@ class MainWindow:
                 self.appList.delete(*self.appList.get_children())
                 self.populate_app_list()
 
+                # Reselect the reverted app so its original data is shown
+                for item in self.appList.get_children():
+                    if str(self.appList.item(item)["values"][-1]) == str(appId):
+                        self.appList.focus(item)
+                        self.appList.selection_set(item)
+                        self.appList.see(item)
+                        break
+
     def fetch_app_data(self, _event):
         # Data from list
         currentItem = self.appList.focus()
+        # The list fires a selection event with nothing selected when it
+        # gets cleared (revert, search), so there's nothing to fetch
+        if not currentItem or not self.appList.exists(currentItem):
+            return
         currentItemData = self.appList.item(currentItem)
+        if not currentItemData["values"]:
+            return
         appID = currentItemData["values"][-1]
         # Fetched data
         appName = self.get_data_from_section(appID, "common", "name")

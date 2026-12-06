@@ -140,6 +140,26 @@ Other Linux distributions can download the source code. The program needs Python
 
 Download the source code and install python3.6 or greater. Make sure to install Tk/Tcl with it.
 
+* macOS
+
+Install Python 3 with Tk support. The [python.org](https://www.python.org/downloads/macos/) installer includes Tk. With Homebrew, you need to install Tk separately:
+
+    brew install python python-tk
+
+Then download the source code and run the program (quit Steam first):
+
+    git clone https://github.com/tralph3/Steam-Metadata-Editor
+    cd Steam-Metadata-Editor
+    python3 src/main.py
+
+To build a `Steam Metadata Editor.app` bundle you can put in your Applications folder, run the `make_app.sh` script. It uses [PyInstaller](https://pyinstaller.org) inside a virtual environment.
+
+    ./make_app.sh
+
+The app ends up in `dist/`. It isn't signed, so the first time you open it, right-click it and choose **Open**.
+
+On macOS, the configuration and your modifications are stored in `~/Library/Application Support/Steam-Metadata-Editor/config`.
+
 ---
 
 ## How does it work?
